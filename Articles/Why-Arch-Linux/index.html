@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../../reader.css">
 <link rel="icon" href="../../Assets/faviconog.png" type="image/png">
 <meta
     name="description"
@@ -50,129 +51,37 @@
       <p class="article-lede">The fastest interface is not always the one with the lowest latency. It is the one that gives people a clear sense that their action has been understood.</p>
       <div class="skills-tags article-tags"><span class="skill-tag"><i data-lucide="network" aria-hidden="true"></i>Networking</span><span class="skill-tag"><i data-lucide="terminal" aria-hidden="true"></i>Linux</span></div>
     </header>
-
-    
-
-
-
-<div class="article-reader" data-article-reader aria-label="Listen to this article">
-
-  <!-- Animated audio background -->
-  <div class="reader-wave" data-reader-wave aria-hidden="true">
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-  </div>
-
-  <div class="reader-content">
-
-    <div class="reader-header">
-
-      <div class="reader-info">
-        <span class="reader-icon">
-          <i data-lucide="volume-2" aria-hidden="true"></i>
-        </span>
-
-        <div>
-          <span class="reader-label">LISTEN TO ARTICLE</span>
-          <span class="reader-status" data-reader-status>
-            Ready to read
-          </span>
+    <section class="article-reader" data-article-reader aria-label="Listen to this article">
+      <div class="reader-header">
+        <button class="reader-play" type="button" data-reader-play aria-label="Play article audio">
+          <i data-lucide="play" aria-hidden="true">▶</i>
+          <i data-lucide="pause" aria-hidden="true">Ⅱ</i>
+        </button>
+        <div class="reader-info">
+          <span class="reader-label">Listen to article</span>
+          <div><span data-reader-status role="status">Ready to play</span> · <span data-reader-duration>--:--</span></div>
         </div>
-      </div>
-
-      <div class="reader-actions">
-
-        <button
-          class="reader-mute"
-          type="button"
-          data-reader-mute
-          aria-label="Mute audio"
-        >
-          <i data-lucide="volume-2" data-reader-mute-icon aria-hidden="true"></i>
+        <button class="reader-mute" type="button" data-reader-mute aria-label="Mute audio">
+          <i data-lucide="volume-2" aria-hidden="true">Mute</i>
+          <i data-lucide="volume-x" aria-hidden="true">On</i>
         </button>
-
-        <button
-          class="reader-play"
-          type="button"
-          data-reader-play
-          aria-label="Play article"
-        >
-          <i data-lucide="play" data-reader-icon aria-hidden="true"></i>
-        </button>
-
       </div>
-
-    </div>
-
-    <div class="reader-progress">
-
-      <span data-reader-current>0:00</span>
-
-      <input
-        type="range"
-        data-reader-progress
-        min="0"
-        max="100"
-        value="0"
-        step="0.1"
-        aria-label="Audio progress"
-      >
-
-      <span data-reader-remaining>-0:00</span>
-
-    </div>
-
-    <!-- <div class="reader-time-info">
-      <span>
-        <span class="reader-time-label">ELAPSED</span>
-        <span data-reader-elapsed>0:00</span>
-      </span>
-
-      <span class="reader-time-separator">/</span>
-
-      <span>
-        <span class="reader-time-label">TOTAL</span>
-        <span data-reader-duration>--:--</span>
-      </span>
-
-      <span>
-        <span class="reader-time-label">REMAINING</span>
-        <span data-reader-remaining-bottom>-0:00</span>
-      </span>
-    </div> -->
-
-    <div class="reader-controls">
-
-      <button data-speed="0.75">0.75×</button>
-      <button data-speed="1" class="active">1×</button>
-      <button data-speed="1.25">1.25×</button>
-      <button data-speed="1.5">1.5×</button>
-      <button data-speed="2">2×</button>
-
-    </div>
-
-  </div>
-</div>
+      <div class="reader-track">
+        <div class="reader-wave" data-reader-wave aria-hidden="true"></div>
+        <input type="range" data-reader-progress min="0" max="100" value="0" step="0.1" aria-label="Audio progress" disabled>
+      </div>
+      <div class="reader-footer">
+        <span data-reader-current>0:00</span>
+        <div class="reader-controls" role="group" aria-label="Playback speed">
+          <button type="button" data-speed="0.75" aria-pressed="false">0.75×</button>
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="1.25" aria-pressed="false">1.25×</button>
+          <button type="button" data-speed="1.5" aria-pressed="false">1.5×</button>
+          <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        </div>
+        <span data-reader-remaining>--:--</span>
+      </div>
+    </section>
 
     <div class="article-body" data-audio-src="../../Assets/BritishArchReader.mp3">
       <section id="why">

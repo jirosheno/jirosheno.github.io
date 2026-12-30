@@ -358,6 +358,16 @@ function runIntro() {
   const sidebars = document.querySelectorAll('[data-content-sidebar]');
   if (!sidebars.length) return;
 
+  // Keep the bottom of a tall sticky card reachable without a nested scrollbar.
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        target.style.setProperty('--sidebar-height', target.offsetHeight + 'px');
+      }
+    });
+    sidebars.forEach(sidebar => observer.observe(sidebar));
+  }
+
   const tocLinks = Array.from(document.querySelectorAll('.sidebar-toc a[href^="#"]'));
   const sections = tocLinks
     .map((link) => ({ link, heading: document.getElementById(decodeURIComponent(link.getAttribute('href').slice(1))) }))

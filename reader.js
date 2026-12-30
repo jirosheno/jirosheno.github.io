@@ -1,171 +1,146 @@
 (() => {
   const reader = document.querySelector('[data-article-reader]');
-  const articleBody = document.querySelector('.article-body');
-  const audioSrc = articleBody?.dataset.audioSrc;
-  if (!reader || !audioSrc) return;
+  const src = document.querySelector('.article-body[data-audio-src]')?.dataset.audioSrc;
+  if (!reader || !src) return;
 
-  const playButton = reader.querySelector('[data-reader-play]');
-  const muteButton = reader.querySelector('[data-reader-mute]');
-  const progressInput = reader.querySelector('[data-reader-progress]');
-  const currentTime = reader.querySelector('[data-reader-current]');
-  const elapsedTime = reader.querySelector('[data-reader-elapsed]');
-  const durationTime = reader.querySelector('[data-reader-duration]');
-  const remainingTime = reader.querySelector('[data-reader-remaining]');
-  const remainingBottom = reader.querySelector('[data-reader-remaining-bottom]');
-  const status = reader.querySelector('[data-reader-status]');
-  const speedButtons = reader.querySelectorAll('[data-speed]');
-  const waveBars = [...reader.querySelectorAll('[data-reader-wave] span')];
-  if (!playButton) return;
-
-  const audio = new Audio(audioSrc);
+  const audio = new Audio();
   audio.preload = 'metadata';
-  let audioContext;
-  let analyser;
-  let frequencyData;
-  let animationFrame;
+  const play = reader.querySelector('[data-reader-play]');
+  const mute = reader.querySelector('[data-reader-mute]');
+  const slider = reader.querySelector('[data-reader-progress]');
+  const current = reader.querySelector('[data-reader-current]');
+  const duration = reader.querySelector('[data-reader-duration]');
+  const remaining = reader.querySelector('[data-reader-remaining]');
+  const status = reader.querySelector('[data-reader-status]');
+  const speeds = reader.querySelectorAll('[data-speed]');
 
-  const formatTime = (seconds) => {
+  const formatTime = seconds => {
     if (!Number.isFinite(seconds)) return '--:--';
-    const value = Math.max(0, Math.round(seconds));
-    const hours = Math.floor(value / 3600);
-    const minutes = Math.floor((value % 3600) / 60);
-    const secs = value % 60;
-    return hours > 0
-      ? `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-      : `${minutes}:${String(secs).padStart(2, '0')}`;
+    const whole = Math.max(0, Math.floor(seconds));
+    const fields = [Math.floor(whole / 60) % 60, whole % 60];
+    if (whole >= 3600) fields.unshift(Math.floor(whole / 3600));
+    return fields.map((n, i) => i ? String(n).padStart(2, '0') : n).join(':');
   };
 
-  const setStatus = (value) => { if (status) status.textContent = value; };
-  const renderIcon = (button, icon, label) => {
-    if (!button) return;
-    button.setAttribute('aria-label', label);
-    button.innerHTML = `<i data-lucide="${icon}" aria-hidden="true"></i>`;
-    window.lucide?.createIcons({ nodes: [button] });
-  };
+  function updateTimeline() {
+    const hasDuration = Number.isFinite(audio.duration) && audio.duration > 0;
+    slider.disabled = !hasDuration;
+    slider.value = hasDuration ? 100 * audio.currentTime / audio.duration : 0;
+    slider.style.setProperty('--played', slider.value + '%');
+    current.textContent = formatTime(audio.currentTime);
+    duration.textContent = formatTime(audio.duration);
+    remaining.textContent = hasDuration
+      ? '-' + formatTime((audio.duration - audio.currentTime) / audio.playbackRate)
+      : '--:--';
+    slider.setAttribute('aria-valuetext', current.textContent + ' of ' + duration.textContent);
+  }
 
-  const updateTimeline = () => {
-    const { duration, currentTime: current } = audio;
-    const rate = audio.playbackRate || 1;
-    const validDuration = Number.isFinite(duration) && duration > 0;
-    const remaining = validDuration ? Math.max(0, duration - current) : 0;
-    if (progressInput) progressInput.value = String(validDuration ? (current / duration) * 100 : 0);
-    if (currentTime) currentTime.textContent = formatTime(current / rate);
-    if (elapsedTime) elapsedTime.textContent = formatTime(current / rate);
-    if (durationTime) durationTime.textContent = formatTime(validDuration ? duration / rate : NaN);
-    if (remainingTime) remainingTime.textContent = `-${formatTime(remaining / rate)}`;
-    if (remainingBottom) remainingBottom.textContent = `-${formatTime(remaining / rate)}`;
-  };
+  const wave = reader.querySelector('[data-reader-wave]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const levels = new Float32Array(36);
+  const bars = Array.from({ length: levels.length * 2 }, () => document.createElement('span'));
+  wave.replaceChildren(...bars);
 
-  const resetWave = () => {
-    waveBars.forEach((bar, index) => {
-      bar.style.transform = `scaleY(${0.16 + (index % 4) * 0.035})`;
-      bar.style.opacity = '0.38';
+  // Sample the MP3's volume and send each peak outwards from the center.
+  const samples = new Float32Array(2048);
+  let context;
+  let analyser;
+  let frame;
+  let lastSample = 0;
+
+  function drawWave(now) {
+    if (now - lastSample >= 40) {
+      lastSample = now;
+      analyser.getFloatTimeDomainData(samples);
+      let energy = 0;
+      for (const sample of samples) energy += sample * sample;
+      const rms = Math.sqrt(energy / samples.length);
+      levels.copyWithin(1, 0);
+      levels[0] = Math.min(1, Math.sqrt(rms * 4));
+      levels.forEach((level, i) => {
+        const height = 0.06 + 0.94 * level * (1 - i / levels.length);
+        const scale = 'scaleY(' + height.toFixed(3) + ')';
+        bars[levels.length - 1 - i].style.transform = scale;
+        bars[levels.length + i].style.transform = scale;
+      });
+    }
+    frame = requestAnimationFrame(drawWave);
+  }
+
+  function syncWave() {
+    cancelAnimationFrame(frame);
+    if (analyser && !audio.paused && !audio.muted && !audio.error && !reducedMotion.matches) {
+      frame = requestAnimationFrame(drawWave);
+    } else {
+      levels.fill(0);
+      bars.forEach(bar => bar.style.removeProperty('transform'));
+    }
+  }
+
+  // Keep native playback available when Web Audio cannot analyse the source.
+  async function connectWave() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context || location.protocol === 'file:' || new URL(audio.src).origin !== location.origin) return;
+    try {
+      context ??= new Context();
+      if (context.state !== 'running') await context.resume();
+      if (!analyser) {
+        const node = context.createAnalyser();
+        node.fftSize = samples.length;
+        node.connect(context.destination);
+        context.createMediaElementSource(audio).connect(node);
+        analyser = node;
+      }
+      syncWave();
+    } catch {
+      // Analysis is optional. The media element can still play independently.
+    }
+  }
+
+  function updateState() {
+    const playing = !audio.paused && !audio.ended && !audio.error;
+    reader.classList.toggle('is-playing', playing);
+    reader.classList.toggle('is-muted', audio.muted);
+    play.setAttribute('aria-label', playing ? 'Pause article audio' : 'Play article audio');
+    mute.setAttribute('aria-label', audio.muted ? 'Unmute audio' : 'Mute audio');
+    if (audio.error) status.textContent = 'Audio unavailable';
+    else if (audio.ended) status.textContent = 'Finished';
+    else if (playing) status.textContent = audio.muted ? 'Playing · muted' : 'Playing';
+    else status.textContent = audio.currentTime ? 'Paused' : 'Ready to play';
+    syncWave();
+  }
+
+  play.addEventListener('click', () => {
+    if (!audio.paused) return audio.pause();
+    if (audio.error) audio.load();
+    connectWave();
+    audio.play().catch(error => {
+      if (error.name === 'AbortError') return;
+      updateState();
+      if (!audio.error) status.textContent = 'Playback blocked';
     });
-  };
-
-  const animateWave = () => {
-    if (!analyser || audio.paused) return;
-    analyser.getByteFrequencyData(frequencyData);
-    waveBars.forEach((bar, index) => {
-      const start = Math.floor((index / waveBars.length) * frequencyData.length * 0.72);
-      const end = Math.max(start + 1, Math.floor(((index + 1) / waveBars.length) * frequencyData.length * 0.72));
-      let sum = 0;
-      for (let cursor = start; cursor < end; cursor += 1) sum += frequencyData[cursor];
-      const level = sum / ((end - start) * 255);
-      const scale = 0.18 + level * 1.35;
-      bar.style.transform = `scaleY(${scale})`;
-      bar.style.opacity = String(0.38 + Math.min(level * 1.15, 0.62));
-    });
-    animationFrame = requestAnimationFrame(animateWave);
-  };
-
-  const startWave = () => {
-    if (!waveBars.length || animationFrame) return;
-    animationFrame = requestAnimationFrame(animateWave);
-  };
-
-  const stopWave = () => {
-    if (animationFrame) cancelAnimationFrame(animationFrame);
-    animationFrame = undefined;
-    resetWave();
-  };
-
-  const connectAnalyser = () => {
-    if (analyser || !waveBars.length) return;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    audioContext = new AudioContextClass();
-    const source = audioContext.createMediaElementSource(audio);
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.82;
-    frequencyData = new Uint8Array(analyser.frequencyBinCount);
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
-  };
-
-  audio.addEventListener('loadedmetadata', updateTimeline);
-  audio.addEventListener('durationchange', updateTimeline);
-  audio.addEventListener('timeupdate', updateTimeline);
-  audio.addEventListener('play', () => {
-    reader.classList.add('is-playing');
-    setStatus(audio.muted ? 'Playing · muted' : 'Playing recorded narration');
-    renderIcon(playButton, 'pause', 'Pause article audio');
-    startWave();
   });
-  audio.addEventListener('pause', () => {
-    reader.classList.remove('is-playing');
-    if (!audio.ended) setStatus('Paused');
-    renderIcon(playButton, 'play', 'Play article audio');
-    stopWave();
-  });
-  audio.addEventListener('ended', () => {
-    reader.classList.remove('is-playing');
-    setStatus('Finished');
-    renderIcon(playButton, 'play', 'Play article audio');
-    stopWave();
+
+  mute.addEventListener('click', () => { audio.muted = !audio.muted; });
+  slider.addEventListener('input', () => {
+    if (slider.disabled) return;
+    audio.currentTime = audio.duration * slider.value / 100;
     updateTimeline();
   });
-  audio.addEventListener('volumechange', () => {
-    renderIcon(muteButton, audio.muted ? 'volume-x' : 'volume-2', audio.muted ? 'Unmute audio' : 'Mute audio');
-    if (!audio.paused) setStatus(audio.muted ? 'Playing · muted' : 'Playing recorded narration');
-  });
-  audio.addEventListener('error', () => {
-    setStatus('Audio unavailable');
-    stopWave();
-  });
-
-  playButton.addEventListener('click', async () => {
-    if (audio.paused) {
-      try {
-        connectAnalyser();
-        if (audioContext?.state === 'suspended') await audioContext.resume();
-        await audio.play();
-      } catch {
-        setStatus('Playback was blocked');
-      }
-    } else {
-      audio.pause();
-    }
-  });
-  muteButton?.addEventListener('click', () => { audio.muted = !audio.muted; });
-  progressInput?.addEventListener('input', () => {
-    if (Number.isFinite(audio.duration) && audio.duration > 0) {
-      audio.currentTime = (Number(progressInput.value) / 100) * audio.duration;
-      updateTimeline();
-    }
-  });
-  speedButtons.forEach((button) => button.addEventListener('click', () => {
-    audio.playbackRate = Number(button.dataset.speed) || 1;
-    speedButtons.forEach((item) => item.classList.toggle('active', item === button));
+  speeds.forEach(button => button.addEventListener('click', () => {
+    audio.playbackRate = Number(button.dataset.speed);
+    speeds.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     updateTimeline();
   }));
 
-  resetWave();
-  renderIcon(playButton, 'play', 'Play article audio');
-  renderIcon(muteButton, 'volume-2', 'Mute audio');
+  for (const event of ['play', 'pause', 'ended', 'volumechange', 'error']) {
+    audio.addEventListener(event, updateState);
+  }
+  for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'ended']) {
+    audio.addEventListener(event, updateTimeline);
+  }
+  reducedMotion.addEventListener?.('change', syncWave);
+  window.addEventListener('pagehide', () => audio.pause());
+  audio.src = src;
   updateTimeline();
-  window.addEventListener('beforeunload', () => audio.pause());
 })();
-
-

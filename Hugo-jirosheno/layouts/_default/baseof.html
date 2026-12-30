@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ "styles.css" | relURL }}">
+  {{ if and .IsPage (eq .Section "articles") .Params.audio }}<link rel="stylesheet" href="{{ "reader.css" | relURL }}">{{ end }}
 </head>
 <body>
   {{ partial "site-nav.html" . }}
@@ -19,6 +20,6 @@
   <button class="scroll-to-top" type="button" aria-label="Scroll to top"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="{{ "script.js" | relURL }}"></script>
-  {{ if eq .Section "articles" }}<script src="{{ "reader.js" | relURL }}"></script>{{ end }}
+  {{ if and .IsPage (eq .Section "articles") .Params.audio }}<script src="{{ "reader.js" | relURL }}"></script>{{ end }}
 </body>
 </html>

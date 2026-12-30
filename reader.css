@@ -1,0 +1,190 @@
+/* The reader shares its glass surface with .card. Fit controls to the panel width. */
+.article-reader {
+  --wave-color: var(--accent, var(--yoshi));
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(0.875rem, 3%, 1.5rem);
+  color: var(--text);
+  font: 0.75rem/1.4 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-header,
+.reader-footer {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reader-header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.reader-info {
+  display: grid;
+  gap: 0.2rem;
+  color: rgb(255 255 255 / 72%);
+  overflow-wrap: anywhere;
+}
+
+.reader-label {
+  color: var(--text);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.article-reader button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font: inherit;
+  border-radius: 999px;
+  color: inherit;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 2%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+.article-reader button:hover {
+  border-color: rgb(255 255 255 / 48%);
+}
+
+.article-reader :focus-visible {
+  outline: 2px solid var(--wave-color);
+  outline-offset: 3px;
+}
+
+.article-reader .reader-play {
+  width: 2.75rem;
+  aspect-ratio: 1;
+  background: var(--text);
+  color: var(--bg-0);
+  box-shadow: 0 0 18px rgb(255 255 255 / 14%);
+}
+
+.reader-play svg {
+  fill: currentColor;
+}
+
+.reader-mute {
+  width: 2.5rem;
+  aspect-ratio: 1;
+}
+
+.reader-header svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Keep the icons usable even if the CDN is offline. */
+.reader-header i { font-style: normal; }
+.reader-header button > :last-child,
+.is-playing .reader-play > :first-child,
+.is-muted .reader-mute > :first-child { display: none; }
+.is-playing .reader-play > :last-child,
+.is-muted .reader-mute > :last-child { display: block; }
+
+.reader-track {
+  margin-top: 0.875rem;
+}
+
+.reader-wave {
+  height: clamp(2.5rem, 8cqi, 4rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--wave-color);
+  opacity: 0.6;
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 30%), black 20% 80%, rgb(0 0 0 / 30%));
+}
+
+.reader-wave span {
+  width: min(0.8%, 0.32rem);
+  height: 100%;
+  border-radius: 1rem;
+  background: linear-gradient(var(--text), currentColor);
+  transform: scaleY(0.12);
+}
+
+.reader-wave span:nth-child(3n) { transform: scaleY(0.25); }
+.reader-wave span:nth-child(5n) { transform: scaleY(0.4); }
+.reader-wave span:nth-child(7n) { transform: scaleY(0.18); }
+.is-playing:not(.is-muted) .reader-wave { opacity: 1; }
+
+[data-reader-progress] {
+  --played: 0%;
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  cursor: pointer;
+  appearance: none;
+  background: linear-gradient(to right, var(--wave-color) var(--played), rgb(255 255 255 / 18%) var(--played))
+              center / 100% 3px no-repeat;
+}
+
+[data-reader-progress]:disabled { cursor: default; }
+[data-reader-progress]::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 10px rgb(255 255 255 / 28%);
+}
+[data-reader-progress]::-moz-range-thumb {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 10px rgb(255 255 255 / 28%);
+}
+
+.reader-footer {
+  grid-template-columns: 1fr auto 1fr;
+  color: rgb(255 255 255 / 75%);
+}
+
+[data-reader-remaining] { justify-self: end; }
+
+.reader-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.reader-controls button {
+  min-height: 2rem;
+  min-width: 2.6rem;
+  padding-inline: 0.625rem;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.reader-controls button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: rgb(255 255 255 / 28%);
+  background: rgb(255 255 255 / 11%);
+}
+
+@container (max-width: 27rem) {
+  .reader-footer { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .reader-controls { grid-area: 2 / 1 / auto / -1; }
+  .reader-controls button { flex: 1; min-width: 0; padding-inline: 0.25rem; }
+  .reader-header { gap: 0.5rem; }
+}
+
+@container (max-width: 16rem) {
+  .reader-info { grid-area: 1 / 1 / 2 / -1; }
+  .reader-mute { grid-column: 3; }
+  .reader-controls button { flex-basis: 25%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reader-wave span { transition: transform 55ms linear; }
+}

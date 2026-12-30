@@ -6,3 +6,13 @@ title = 'Jirosheno'
 startLevel = 2
 endLevel = 3
 ordered = false
+
+# Reuse the published article's cover and recording during Hugo builds.
+[[module.mounts]]
+source = 'static'
+target = 'static'
+
+[[module.mounts]]
+source = '../Assets'
+target = 'static/Assets'
+includeFiles = ['Obsidian.png', 'ObsidianReader.mp3']
