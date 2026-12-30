@@ -40,3 +40,9 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Hugo generated output and local build state (source stays tracked)
+/Hugo-jirosheno/public/
+/Hugo-jirosheno/build-check/
+/Hugo-jirosheno/.hugo_build.lock
+/Hugo-jirosheno/resources/_gen/
