@@ -128,8 +128,8 @@
     backdrop-filter: blur(20px) saturate(160%);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     border-bottom: 1px solid transparent;
-    border-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent) 1;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
+    border-image: none;
+    box-shadow: none;
     z-index: 40;
     display: flex;
     align-items: center;
@@ -495,6 +495,8 @@
   .project-card.is-filtered-out {
     display: none;
   }
+
+  .article-list-card[hidden] { display: none !important; }
 
   .project-cover {
     width: calc(100% + 2 * var(--card-pad));

@@ -274,6 +274,44 @@ function runIntro() {
   });
 })();
 
+// ---- Article filters: derive options from the visible card tags ----
+(function() {
+  const bar = document.querySelector('.article-filter-bar');
+  const cards = [...document.querySelectorAll('.article-list-card')];
+  if (!bar || !cards.length) return;
+
+  const tags = new Map();
+  const cardTags = new Map();
+  cards.forEach((card) => {
+    const keys = new Set();
+    card.querySelectorAll('.article-tags .skill-tag').forEach((tag) => {
+      const label = tag.textContent.trim();
+      const key = label.toLowerCase();
+      if (!key) return;
+      tags.set(key, label);
+      keys.add(key);
+    });
+    cardTags.set(card, keys);
+  });
+
+  const options = [['', 'All'], ...[...tags.entries()].sort((a, b) => a[1].localeCompare(b[1]))];
+  options.forEach(([key, label]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'project-filter' + (key === '' ? ' active' : '');
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(key === ''));
+    button.addEventListener('click', () => {
+      bar.querySelectorAll('button').forEach((item) => {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      cards.forEach((card) => { card.hidden = key !== '' && !cardTags.get(card).has(key); });
+    });
+    bar.appendChild(button);
+  });
+})();
+
 // ---- Dashboard counters ----
 (function() {
   const counters = document.querySelectorAll('[data-counter]');
